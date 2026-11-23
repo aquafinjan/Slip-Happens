@@ -185,6 +185,36 @@
   .install img{width:44px;height:44px;border-radius:11px;flex:none}
   .wa-ic{width:18px;height:18px;flex:none}
 
+  /* file cards: tag, selection */
+  .file{position:relative;cursor:pointer}
+  .file .top{display:flex;align-items:flex-start;gap:8px}
+  .file .top .nm{flex:1;min-width:0}
+  .ptag{flex:none;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0;font-size:11px;padding:3px 8px}
+  .thumbw{position:relative;flex:none}
+  .chk{display:none;position:absolute;left:-6px;top:-6px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,20,60,.35);
+    color:#fff;font-size:14px;font-weight:900;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .file.selmode .chk{display:flex}
+  .file.selmode .acts{display:none}
+  .file.picked{border-color:var(--sky);background:rgba(41,168,220,.06)}
+  .file.picked .chk{background:var(--sky);border-color:var(--sky);color:var(--navy)}
+  #selBar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);
+    box-shadow:0 -8px 24px -12px rgba(0,20,60,.35);padding:10px 14px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+  #selBar .selrow{display:flex;gap:8px;align-items:center;max-width:560px;margin:0 auto;width:100%}
+  #selBar .selrow b{flex:1;color:var(--navy)}
+  body.selecting nav.tabs{display:none}
+  body.selecting main{padding-bottom:190px}
+  /* preview + viewer */
+  .pv{position:relative;border:0;padding:0;background:none;cursor:zoom-in;flex:none}
+  .pv img{display:block}
+  .pv span{position:absolute;left:6px;right:6px;bottom:6px;background:rgba(0,20,60,.78);color:#fff;font-size:11px;font-weight:700;border-radius:100px;padding:3px 6px;text-align:center}
+  .viewer{position:fixed;inset:0;z-index:70;background:#0B1830;display:flex;flex-direction:column;animation:fade .15s}
+  .vbar{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));color:#C9D6E8;font-size:13px;font-weight:700}
+  .vb{width:42px;height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:22px;font-weight:700;cursor:pointer}
+  .vscroll{flex:1;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+  .vpages{width:100%;padding:8px}
+  .vpages img{display:block;width:100%;height:auto;background:#fff;margin:0 auto 10px;border-radius:4px}
+  .vhint{text-align:center;color:#8FA0B3;font-size:12px;padding:8px 0 calc(10px + env(safe-area-inset-bottom))}
+
   /* Bottom nav */
   nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;z-index:20;
     padding-bottom:env(safe-area-inset-bottom)}
@@ -264,7 +294,7 @@
     </div>
     <div id="installBox"></div>
     <div id="storageWarn"></div>
-    <div class="sec"><h4>Recent</h4><button class="btn ghost sm" data-go="files">All folders</button></div>
+    <div class="sec"><h4>Recent</h4><div class="rowb" style="gap:6px"><button class="btn ghost sm" data-sel="1">Select</button><button class="btn ghost sm" data-go="files">All folders</button></div></div>
     <div class="list" id="recent"></div>
   </section>
 
@@ -366,7 +396,7 @@
   <!-- FOLDER -->
   <section class="screen" id="s-folder">
     <div class="sec" style="margin-top:4px"><h4 id="folderInfo"></h4>
-      <button class="btn ghost sm" id="folderMenu">Folder options</button></div>
+      <div class="rowb" style="gap:6px"><button class="btn ghost sm" data-sel="1">Select</button><button class="btn ghost sm" id="folderMenu">Options</button></div></div>
     <div class="list" id="fileList"></div>
   </section>
 
@@ -379,6 +409,11 @@
         <label class="f"><span>Initials</span><input class="inp" id="sInit" maxlength="5" autocapitalize="characters" autocomplete="off"></label>
         <label class="f"><span>Usual currency</span><input class="inp" id="sCur" maxlength="3" autocapitalize="characters" list="curList"></label>
       </div>
+    </div>
+    <div class="card">
+      <h3>Our company name</h3>
+      <p class="muted" style="margin:0 0 12px">Names the reader should never pick as the supplier (your own company appears on invoices addressed to you). Separate with commas.</p>
+      <input class="inp" id="sIgnore" autocomplete="off" placeholder="e.g. ACMS">
     </div>
     <div class="card">
       <h3>PDF size</h3>
@@ -538,6 +573,7 @@ const backTo = {crop:"pages", pages:"home", details:"pages", done:"home", folder
 let cur = "home";
 function go(name, opts={}){
   if (name === "crop" && opts.fromNew && S.pages.length === 0) backTo.crop = "home"; else backTo.crop = "pages";
+  if (SEL.on && name !== cur) { SEL.on = false; SEL.ids.clear(); renderSelBar(); }
   cur = name;
   $$(".screen").forEach(s => s.classList.toggle("on", s.id === "s-" + name));
   $("#title").textContent = name === "folder" ? S.openFolder : titles[name];
@@ -569,6 +605,7 @@ $("#backBtn").onclick = () => {
   go(backTo[cur] || "home");
 };
 document.addEventListener("click", e => {
+  const sb = e.target.closest("[data-sel]"); if (sb) { SEL.on ? endSel() : startSel(); return; }
   const g = e.target.closest("[data-go]"); if (g) { go(g.dataset.go); return; }
   const a = e.target.closest("[data-act]"); if (a) {
     if (a.dataset.act === "camera") startScan("camera");
@@ -982,7 +1019,8 @@ function openDetails(){
   Object.keys(sugMap).forEach(k => setSug(k, false));
   $("#fFolderName").textContent = S.folder;
   $("#sugNote").textContent = "";
-  $("#detPreview").innerHTML = S.pages.map(p => `<img src="${p.thumb}" alt="">`).join("");
+  $("#detPreview").innerHTML = S.pages.map((p, i) => `<button class="pv" data-i="${i}" aria-label="View page ${i+1} larger"><img src="${p.thumb}" alt=""><span>Tap to enlarge</span></button>`).join("");
+  $$("#detPreview .pv").forEach(b => b.onclick = () => viewPages(+b.dataset.i));
   updateName(); go("details");
   readSlip();
 }
@@ -1007,7 +1045,7 @@ async function getOcr(onStatus){
 async function ocrText(canvas, onStatus){
   const w = await getOcr(onStatus);
   // Tesseract likes ~300 dpi-ish text height; upscale narrow slips a little
-  const s = Math.min(2, Math.max(1, 1400 / canvas.width));
+  const s = Math.min(2.2, Math.max(1, 2000 / canvas.width));
   let c = canvas;
   if (s > 1.05) { c = document.createElement("canvas"); c.width = Math.round(canvas.width*s); c.height = Math.round(canvas.height*s); const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(canvas, 0, 0, c.width, c.height); }
   const r = await w.recognize(c);
@@ -1025,7 +1063,7 @@ function parseNum(str){
   } else s = s.replace(/,/g, "");
   return parseFloat(s);
 }
-function extractFields(raw, defCur){
+function extractFields(raw, defCur, ignoreNames){
   const text = String(raw || "").replace(/\r/g, "");
   const lines = text.split("\n").map(l => l.replace(/\s+/g, " ").trim()).filter(Boolean);
   const U = text.toUpperCase();
@@ -1068,39 +1106,103 @@ function extractFields(raw, defCur){
   out.currency = best ? best[0] : (defCur || null);
 
   /* amount */
-  const numRe = /(?:[A-Z$€£₦]{0,4}\s?)(\d{1,3}(?:[ ,. ']\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d)/g;
-  const nums = line => { const r = []; let m; numRe.lastIndex = 0; while ((m = numRe.exec(line))) { const v = parseNum(m[1]); if (isFinite(v) && v > 0) r.push(v); } return r; };
-  const strong = /(GRAND\s*TOTAL|AMOUNT\s*DUE|BALANCE\s*DUE|TOTAL\s*DUE|TOTAL\s*PAYABLE|AMOUNT\s*PAYABLE|TOTAL\s*AMOUNT|TOTAL\s*\(?INCL|TOTAL\s*INC|INVOICE\s*TOTAL|TO\s*PAY|NET\s*PAYABLE)/i;
-  const weak = /\bTOTAL\b|\bAMOUNT\b|\bTOTAAL\b|\bJUMLA\b/i;
-  const bad = /SUB\s*-?\s*TOTAL|TOTAL\s*(VAT|TAX|DISCOUNT|ITEMS?|QTY|SAVINGS)|\bVAT\b|\bTAX\b|CHANGE|TENDER|CASH\s*(PAID|REC)|ROUNDING|DISCOUNT|BALANCE\s*B\/?F|ITEMS?\s*SOLD|\bQTY\b|POINTS/i;
-  let pick = null;
-  const scan = (re, rank) => {
-    for (let i = 0; i < lines.length; i++) {
-      const L = lines[i]; if (!re.test(L) || bad.test(L)) continue;
-      let v = nums(L).filter(n => !(Number.isInteger(n) && n > 1900 && n < 2100 && !/[.,]/.test(String(n))));
-      if (!v.length && lines[i+1]) v = nums(lines[i+1]);
-      if (v.length) { const val = v[v.length-1]; if (!pick || rank > pick.rank || (rank === pick.rank && val > pick.val)) pick = {val, rank}; }
+  // remove dates, times and percentages first so "DUE BY 31-10-26" can't become an amount of 26
+  const DATE_RE = /\b\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-.]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[\s\-.,]*\d{2,4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d{1,3}(?:[.,]\d+)?\s?%/gi;
+  const money = line => {
+    const L = line.replace(DATE_RE, " ");
+    const re = /(\d{1,3}(?:[ , ']\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d%])/g;
+    const r = []; let m;
+    while ((m = re.exec(L))) {
+      const tok = m[1], v = parseNum(tok); if (!isFinite(v) || v <= 0) continue;
+      const dec = /[.,]\d{2}$/.test(tok);
+      if (!dec && Number.isInteger(v) && v >= 1900 && v <= 2100) continue; // a year
+      if (!dec && tok.replace(/\D/g, "").length >= 7) continue;                // account / reference numbers
+      r.push({v, dec});
     }
+    return r;
   };
-  scan(strong, 2); if (!pick) scan(weak, 1);
-  if (!pick) { // fall back to the largest money-looking number with decimals
-    let mx = 0; lines.forEach(L => { if (bad.test(L)) return; (L.match(/\d[\d ,.]*[.,]\d{2}(?!\d)/g) || []).forEach(t => { const v = parseNum(t); if (v > mx) mx = v; }); });
-    if (mx) pick = {val: mx, rank: 0};
+  const T3 = /(BALANCE\s*DUE|AMOUNT\s*DUE|TOTAL\s*DUE|AMOUNT\s*PAYABLE|TOTAL\s*PAYABLE|GRAND\s*TOTAL|TOTAL\s*CHARGES|INVOICE\s*TOTAL|TOTAL\s*\(?\s*INC|NET\s*PAYABLE|AMOUNT\s*TO\s*PAY|TO\s*PAY\b|TOTAL\s*AMOUNT\s*DUE|PLEASE\s*PAY)/i;
+  const T2 = /(TOTAL\s*AMOUNT|BILL\s*TOTAL|\bTOTAL\b|\bTOTAAL\b|\bJUMLA\b|\bAMOUNT\b|\bPAID\b|CARD\s*(PAYMENT|SALE)|\bSALE\b)/i;
+  const BAD = /SUB\s*-?\s*TOTAL|TOTAL\s*(VAT|TAX|DISCOUNT|ITEMS?|QTY|SAVINGS|TIME)|VAT\s*AMOUNT|TAX\s*AMOUNT|CHANGE|TENDER|ROUNDING|DISCOUNT|BALANCE\s*B\/?F|OPENING\s*BALANCE|ITEMS?\s*SOLD|\bQTY\b|POINTS|EXCL\.?\s*VAT|\bEXCL\b/i;
+  const amts = [];
+  lines.forEach((L, i) => {
+    let rank = 0;
+    if (T3.test(L)) rank = 3; else if (T2.test(L) && !BAD.test(L)) rank = 2;
+    if (!rank) return;
+    if (rank === 3 && /SUB\s*-?\s*TOTAL|TENDER|CHANGE/i.test(L)) return;
+    let vals = money(L);
+    if (!vals.length && lines[i+1]) vals = money(lines[i+1]);           // amount printed on the next line
+    if (!vals.length) return;
+    const decs = vals.filter(x => x.dec), pool = decs.length ? decs : vals;
+    const v = Math.max(...pool.map(x => x.v));                           // e.g. "Total 1131.30 147.87 1279.17" -> incl. VAT
+    amts.push({v, rank, dec: decs.length > 0, pos: i / Math.max(1, lines.length)});
+  });
+  if (amts.length) {
+    const count = v => amts.filter(c => Math.abs(c.v - v) < 0.005).length;
+    amts.forEach(c => c.score = c.rank*10 + (c.dec ? 4 : 0) + (count(c.v) - 1)*3 + c.pos*2);
+    amts.sort((a, b) => b.score - a.score || b.v - a.v);
+    out.amount = Math.round(amts[0].v*100)/100;
+  } else { // fall back to the largest money-looking number with decimals
+    let mx = 0; lines.forEach(L => { if (BAD.test(L)) return; money(L).filter(x => x.dec).forEach(x => { if (x.v > mx) mx = x.v; }); });
+    if (mx) out.amount = Math.round(mx*100)/100;
   }
-  if (pick) out.amount = Math.round(pick.val*100)/100;
 
   /* supplier */
-  const skip = /^(TAX\s*INVOICE|INVOICE|RECEIPT|CASH\s*SALE|SALES?\s*SLIP|WELCOME|COPY|ORIGINAL|CUSTOMER|DUPLICATE|STATEMENT|QUOTATION|PRO\s*FORMA)/i;
-  const junk = /(TEL|PHONE|FAX|CELL|VAT|PIN|TIN|REG|EMAIL|WWW\.|HTTP|@|P\.?\s?O\.?\s?BOX|STREET|\bST\b|ROAD|\bRD\b|AVENUE|\bAVE\b|DATE|TIME|TILL|CASHIER|INVOICE\s*NO|RECEIPT\s*NO|\d{4,})/i;
-  for (const L of lines.slice(0, 8)) {
+  const ignore = (ignoreNames || []).map(s => s.toLowerCase().replace(/[^a-z0-9]/g, "")).filter(Boolean);
+  const isOwn = s => { const q = String(s).toLowerCase().replace(/[^a-z0-9]/g, ""); return ignore.some(n => n && q.includes(n)); };
+  const tidy = name => {
+    name = String(name).replace(/\(\s*PTY\s*\)|\bPTY\b/gi, " ").replace(/\b(LTD|LIMITED|LLC|INC|CC|PLC|SARL|SA|T\/A|TRADING\s+AS)\b\.?/gi, " ")
+      .replace(/[^A-Za-z0-9&' \-]/g, " ").replace(/\s+/g, " ").trim();
+    if (name === name.toUpperCase() || name === name.toLowerCase()) name = name.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+    return name.split(" ").slice(0, 4).join(" ");
+  };
+  const head = lines.slice(0, Math.max(12, Math.ceil(lines.length*0.4)));
+  // 1) well-known suppliers we see a lot
+  const BRANDS = ["Hertz","Avis","Europcar","Budget","Thrifty","Firefly","Bidvest Car Rental","Tempest","Woodford","Enterprise","Uber","Bolt","Airlink","FlySafair","Lift","South African Airways","Kenya Airways","RwandAir","Uganda Airlines","Ethiopian Airlines","Emirates","Qatar Airways","Air Tanzania","Precision Air","Jambojet",
+    "Woolworths","Pick n Pay","Checkers","Shoprite","Spar","Food Lover's Market","Makro","Game","Builders","Takealot","Clicks","Dis-Chem","Engen","Shell","BP","Sasol","TotalEnergies","Astron","Caltex","Puma Energy","Rubis","Vivo Energy",
+    "Vodacom","MTN","Cell C","Telkom","Safaricom","Airtel","Naivas","Carrefour","Quickmart","Chandarana","Java House","Artcaffe","Simbisa","Nando's","Spur","Wimpy","Mugg & Bean","KFC","McDonald's","Steers","Debonairs","Ocean Basket","Kauai","Vida e Caffe","Seattle Coffee",
+    "Protea Hotels","Marriott","Hilton","Radisson","City Lodge","Sun International","Tsogo Sun","Southern Sun","Serena","Sarova","Kempinski","Hyatt","Holiday Inn","Ibis","Mantis","Airbnb","Booking.com","DHL","Aramex","FedEx","PostNet","Incredible Connection","Hirsch's","Cashbuild","Leroy Merlin","Hemingways"];
+  const sq = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const headSq = sq(head.join(" "));
+  // score each known brand by how often it appears (incl. web/e-mail addresses) and how near the top it is
+  let brand = null, bestScore = 0;
+  BRANDS.forEach(b => { const k = sq(b); if (k.length < 3 && b !== "BP") return;
+    const re = new RegExp("\\b" + b.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*") + "\\b", "i");
+    let count = 0, firstIdx = -1;
+    lines.forEach((l, i) => { if (isOwn(l)) return; if (re.test(l) || (k.length >= 4 && l.toLowerCase().includes(k + "."))) { count++; if (firstIdx < 0) firstIdx = i; } });
+    if (!count) return;
+    const score = count*3 + Math.max(0, 12 - firstIdx)*0.5;
+    if (score > bestScore) { bestScore = score; brand = b; } });
+  // 2) "t/a Something" (trading as)
+  let ta = null; const mTa = text.match(/\bt\s*\/\s*a\s+([A-Za-z][A-Za-z0-9&' \-]{2,40})/i);
+  if (mTa && !isOwn(mTa[1])) ta = tidy(mTa[1].replace(/\s*[-–,].*$/, ""));
+  // 3) web address or e-mail domain (www.hertz.co.za -> Hertz)
+  let dom = null; const generic = /^(gmail|yahoo|outlook|hotmail|icloud|live|mail|webmail|info|google|facebook|instagram|twitter|wa|whatsapp|sars|kra|ura|rra|tra|gov)$/i;
+  const dRe = /(?:www\.|@|https?:\/\/)([a-z0-9][a-z0-9\-]{1,40})\.(?:[a-z]{2,6})(?:\.[a-z]{2})?/gi; let dm;
+  while ((dm = dRe.exec(text))) { const d = dm[1].toLowerCase(); if (!generic.test(d) && !isOwn(d)) { dom = d; break; } }
+  // 4) first sensible line at the top
+  const skip = /^(TAX\s*INVOICE|INVOICE|RECEIPT|CASH\s*SALE|SALES?\s*SLIP|WELCOME|COPY|ORIGINAL|CUSTOMER|DUPLICATE|STATEMENT|QUOTATION|PRO\s*FORMA|BILL\s*TO|SOLD\s*TO|DELIVER)/i;
+  const junk = /(TEL|PHONE|FAX|CELL|VAT|PIN|TIN|REG|EMAIL|WWW\.|HTTP|@|P\.?\s?O\.?\s?BOX|STREET|\bST\b|ROAD|\bRD\b|AVENUE|\bAVE\b|SUITE|FLOOR|DATE|TIME|TILL|CASHIER|INVOICE\s*NO|RECEIPT\s*NO|\d{4,})/i;
+  let first = null;
+  for (const L of lines.slice(0, 10)) {
     const letters = (L.match(/[A-Za-z]/g) || []).length;
-    if (letters < 3 || skip.test(L) || junk.test(L)) continue;
+    if (letters < 3 || skip.test(L) || junk.test(L) || isOwn(L)) continue;
     if (letters / L.length < 0.55) continue;
-    let name = L.replace(/\(?\s*PTY\s*\)?\s*/i, " ").replace(/\b(LTD|LIMITED|LLC|INC|CC|PLC|SARL|SA|CO\.?)\b\.?/gi, "").replace(/[^A-Za-z0-9&' \-]/g, " ").replace(/\s+/g, " ").trim();
-    if (name.length < 2) continue;
-    if (name === name.toUpperCase()) name = name.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
-    out.supplier = name.split(" ").slice(0, 4).join(" "); break;
+    const n = tidy(L); if (n.length >= 2) { first = n; break; }
   }
+  // match the domain back to words in the text to get nice spacing/casing ("javahouseafrica" -> "Java House Africa")
+  const fromDomain = d => {
+    for (const L of head) { const w = L.split(/\s+/);
+      for (let a = 0; a < w.length; a++) { let acc = "";
+        for (let b = a; b < Math.min(w.length, a + 5); b++) { acc += sq(w[b]); if (acc === d) return tidy(w.slice(a, b + 1).join(" ")); if (acc.length > d.length) break; } } }
+    return d.charAt(0).toUpperCase() + d.slice(1);
+  };
+  if (brand) out.supplier = brand;
+  else if (ta) out.supplier = ta;
+  else if (dom && first && (sq(first).includes(dom) || dom.includes(sq(first)))) out.supplier = first;
+  else if (dom) out.supplier = fromDomain(dom);
+  else out.supplier = first;
+  void headSq;
   return out;
 }
 
@@ -1125,7 +1227,7 @@ async function readSlip(){
       }
     }
     if (S.aiCtl !== token) return;
-    const r = extractFields(text, S.currency);
+    const r = extractFields(text, S.currency, S.ignore);
     const fill = (k, v) => { if (v === null || v === undefined || v === "") return; if (S.touched[k]) return; F[k].value = v; setSug(k, true); };
     if (r.date) fill("date", r.date);
     if (r.currency) fill("cur", r.currency);
@@ -1233,23 +1335,26 @@ async function downloadFile(rec){
     return true;
   } catch { toast("Download isn't available here"); return false; }
 }
-async function sendWhatsApp(rec){
-  const file = new File([rec.blob], rec.name, {type: "application/pdf"});
+async function sendWhatsApp(recs){
+  recs = Array.isArray(recs) ? recs : [recs];
+  const files = recs.map(r => new File([r.blob], r.name, {type: "application/pdf"}));
+  const many = files.length > 1;
   try {
-    if (navigator.canShare && navigator.canShare({files: [file]})) {
+    if (navigator.canShare && navigator.canShare({files})) {
       if (!(await kvGet("waTipSeen", false))) {
-        await sheet({title: "Send via WhatsApp", html: `<p>Your phone's share menu will open with the PDF attached. Tap <b>WhatsApp</b>, then choose the chat or group.</p>`,
+        await sheet({title: "Send via WhatsApp", html: `<p>Your phone's share menu will open with the PDF${many ? "s" : ""} attached. Tap <b>WhatsApp</b>, then choose the chat or group.</p>`,
           buttons: [{label: "Got it", value: 1, cls: "wa"}]});
         await kvSet("waTipSeen", true);
       }
-      await navigator.share({files: [file], title: rec.name});
+      await navigator.share(many ? {files} : {files, title: recs[0].name});
+      if (SEL.on) endSel();
       return;
     }
-  } catch (e) { if (e && e.name === "AbortError") return; }
+  } catch (e) { if (e && e.name === "AbortError") return; if (many) { toast("Your phone can't share that many at once. Try fewer files."); return; } }
   const v = await sheet({title: "Send via WhatsApp",
-    html: `<p>This browser can't attach files to WhatsApp directly. Tap <b>Download</b>, then in WhatsApp open the chat, tap the paperclip → <b>Document</b> and pick <b>${esc(rec.name)}</b>.</p>`,
+    html: `<p>This browser can't attach files to WhatsApp directly. Tap <b>Download</b>, then in WhatsApp open the chat, tap the paperclip → <b>Document</b> and pick the file${many ? "s" : ""}.</p>`,
     buttons: [{label: "Download", value: 1, cls: "wa"}, {label: "Cancel", value: 0, cls: "ghost"}]});
-  if (v) downloadFile(rec);
+  if (v) for (const r of recs) { await downloadFile(r); await sleep(400); }
 }
 
 /* ---------------- home / folders ---------------- */
@@ -1259,15 +1364,104 @@ const icChev = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="curren
 const icDoc = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>`;
 
 function fileCard(f){
-  const el = document.createElement("div"); el.className = "file";
-  el.innerHTML = `<img src="${f.thumb}" alt=""><div class="t"><div class="nm">${esc(f.name)}</div>
-    <div class="meta">${kb(f.size)} · ${f.pages || 1} pg · ${fmtDate(f.created)}${cur === "home" ? " · " + esc(f.folder) : ""}</div>
+  const el = document.createElement("div"); el.className = "file"; el.dataset.id = f.id;
+  const isProj = f.folder && f.folder !== GENERAL;
+  const on = SEL.ids.has(f.id);
+  el.classList.toggle("selmode", SEL.on); el.classList.toggle("picked", on);
+  el.innerHTML = `<div class="thumbw"><img src="${f.thumb}" alt=""><span class="chk">${on ? "✓" : ""}</span></div><div class="t">
+    <div class="top"><div class="nm">${esc(f.name)}</div>${isProj ? `<span class="tag gold ptag">${esc(f.folder)}</span>` : ""}</div>
+    <div class="meta">${kb(f.size)} · ${f.pages || 1} pg · ${fmtDate(f.created)}</div>
     <div class="acts"><button class="btn wa sm" data-a="wa">${WA_IC}WhatsApp</button><button class="btn sm" data-a="dl">Download</button>
     <button class="btn ghost sm" data-a="more">More</button></div></div>`;
-  el.querySelector("[data-a=wa]").onclick = async () => sendWhatsApp(await getFile(f.id));
-  el.querySelector("[data-a=dl]").onclick = async () => downloadFile(await getFile(f.id));
-  el.querySelector("[data-a=more]").onclick = () => fileMenu(f);
+  el.onclick = async e => {
+    if (SEL.on) { toggleSel(f.id); return; }
+    const a = e.target.closest("[data-a]");
+    if (a && a.dataset.a === "wa") return sendWhatsApp(await getFile(f.id));
+    if (a && a.dataset.a === "dl") return downloadFile(await getFile(f.id));
+    if (a && a.dataset.a === "more") return fileMenu(f);
+    if (e.target.closest(".thumbw")) return viewSaved(f.id);
+  };
+  // long-press starts selecting
+  let lp = null;
+  el.addEventListener("pointerdown", e => { if (SEL.on || e.target.closest("button")) return; lp = setTimeout(() => { startSel(); toggleSel(f.id); lp = null; }, 550); });
+  ["pointerup","pointerleave","pointercancel","pointermove"].forEach(ev => el.addEventListener(ev, e => { if (ev === "pointermove" && Math.abs(e.movementY) < 4) return; clearTimeout(lp); }));
   return el;
+}
+
+/* ---------------- multi-select ---------------- */
+const SEL = {on: false, ids: new Set()};
+function startSel(){ SEL.on = true; SEL.ids.clear(); refresh(); renderSelBar(); }
+function endSel(){ SEL.on = false; SEL.ids.clear(); refresh(); renderSelBar(); }
+function toggleSel(id){
+  SEL.ids.has(id) ? SEL.ids.delete(id) : SEL.ids.add(id);
+  $$(`.file[data-id="${id}"]`).forEach(el => { el.classList.toggle("picked", SEL.ids.has(id)); el.querySelector(".chk").textContent = SEL.ids.has(id) ? "✓" : ""; });
+  renderSelBar();
+}
+function renderSelBar(){
+  let bar = $("#selBar");
+  if (!SEL.on) { if (bar) bar.remove(); document.body.classList.remove("selecting"); return; }
+  document.body.classList.add("selecting");
+  if (!bar) { bar = document.createElement("div"); bar.id = "selBar"; document.body.appendChild(bar); }
+  const n = SEL.ids.size;
+  bar.innerHTML = `<div class="selrow"><b>${n} selected</b><button class="btn ghost sm" id="selAll">Select all</button><button class="btn ghost sm" id="selX">Cancel</button></div>
+    <div class="selrow"><button class="btn wa grow" id="selWa" ${n ? "" : "disabled"}>${WA_IC}Send ${n || ""} via WhatsApp</button></div>
+    <div class="selrow"><button class="btn sm grow" id="selDl" ${n ? "" : "disabled"}>Download</button><button class="btn ghost sm grow" id="selMv" ${n ? "" : "disabled"}>Move</button><button class="btn danger sm grow" id="selDel" ${n ? "" : "disabled"}>Delete</button></div>`;
+  $("#selX").onclick = endSel;
+  $("#selAll").onclick = () => { $$(".screen.on .file").forEach(el => SEL.ids.add(Number(el.dataset.id) || el.dataset.id)); refresh(); renderSelBar(); };
+  const recs = async () => { const out = []; for (const id of SEL.ids) { const r = await getFile(id); if (r) out.push(r); } return out; };
+  $("#selWa").onclick = async () => { const r = await recs(); if (r.length) sendWhatsApp(r); };
+  $("#selDl").onclick = async () => { for (const r of await recs()) { await downloadFile(r); await sleep(500); } };
+  $("#selMv").onclick = async () => {
+    const to = await pickFolder(null, `Move ${n} file${n > 1 ? "s" : ""} to`); if (!to) return;
+    const names = new Set((await allFiles()).filter(x => x.folder === to).map(x => x.name));
+    for (const r of await recs()) { if (r.folder === to) continue; r.folder = to; let nm = r.name, k = 2; const base = r.name.replace(/(_\d+)?\.pdf$/, ""); while (names.has(nm)) nm = `${base}_${k++}.pdf`; r.name = nm; names.add(nm); await putFile(r); }
+    toast(`Moved to ${to}`); endSel();
+  };
+  $("#selDel").onclick = async () => {
+    const ok = await sheet({title: `Delete ${n} file${n > 1 ? "s" : ""}?`, text: "They will be removed from this phone.", buttons: [{label: "Delete", value: 1, cls: "danger"}, {label: "Cancel", value: 0, cls: "ghost"}]});
+    if (!ok) return; for (const id of SEL.ids) await delFile(id); toast("Deleted"); endSel();
+  };
+}
+
+/* ---------------- full-screen viewer with zoom ---------------- */
+function openViewer(srcs, start=0){
+  const ov = document.createElement("div"); ov.className = "viewer";
+  ov.innerHTML = `<div class="vbar"><span id="vInfo">${srcs.length > 1 ? `${srcs.length} pages` : ""}</span><span class="grow"></span>
+    <button class="vb" id="vOut" aria-label="Zoom out">−</button><button class="vb" id="vIn" aria-label="Zoom in">+</button><button class="vb" id="vClose" aria-label="Close">✕</button></div>
+    <div class="vscroll" id="vScroll"><div class="vpages" id="vPages">${srcs.map(s => `<img src="${s}" alt="">`).join("")}</div></div>
+    <div class="vhint">Pinch or double-tap to zoom</div>`;
+  document.body.appendChild(ov);
+  const sc = $("#vScroll", ov), pages = $("#vPages", ov); let zoom = 1;
+  const setZoom = (z, cx, cy) => {
+    z = Math.max(1, Math.min(5, z)); const r = sc.getBoundingClientRect();
+    cx = cx ?? r.width/2; cy = cy ?? r.height/2;
+    const fx = (sc.scrollLeft + cx) / pages.offsetWidth, fy = (sc.scrollTop + cy) / pages.offsetHeight;
+    zoom = z; pages.style.width = (z*100) + "%";
+    sc.scrollLeft = fx*pages.offsetWidth - cx; sc.scrollTop = fy*pages.offsetHeight - cy;
+  };
+  $("#vIn", ov).onclick = () => setZoom(zoom*1.5);
+  $("#vOut", ov).onclick = () => setZoom(zoom/1.5);
+  $("#vClose", ov).onclick = () => ov.remove();
+  let lastTap = 0;
+  sc.addEventListener("click", e => { const t = Date.now(); if (t - lastTap < 300) { const r = sc.getBoundingClientRect(); setZoom(zoom > 1.2 ? 1 : 2.5, e.clientX - r.left, e.clientY - r.top); } lastTap = t; });
+  const pts = new Map(); let pinch = null;
+  sc.addEventListener("pointerdown", e => { pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY), z: zoom}; } });
+  sc.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e);
+    if (pinch && pts.size === 2) { const [a, b] = [...pts.values()]; const d = Math.hypot(a.clientX-b.clientX, a.clientY-b.clientY); const r = sc.getBoundingClientRect();
+      setZoom(pinch.z * d / pinch.d, (a.clientX+b.clientX)/2 - r.left, (a.clientY+b.clientY)/2 - r.top); e.preventDefault(); }
+  });
+  const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; };
+  sc.addEventListener("pointerup", up); sc.addEventListener("pointercancel", up);
+  if (start) setTimeout(() => { const im = pages.children[start]; if (im) sc.scrollTop = im.offsetTop - 8; }, 50);
+}
+function viewPages(start=0){ openViewer(S.pages.map(p => p.out.toDataURL("image/jpeg", 0.85)), start); }
+async function viewSaved(id){
+  const rec = await getFile(id); if (!rec) return;
+  const busy = toastBusy("Opening…");
+  try { const {pages} = await loadPdf(rec.blob); openViewer(pages.map(c => c.toDataURL("image/jpeg", 0.85))); }
+  catch { openViewer([rec.thumb]); }
+  finally { busy(); }
 }
 async function fileMenu(f){
   const v = await sheet({title: f.name, buttons: [{label:"Move to another folder", value:"move", cls:"ghost"},{label:"Delete", value:"del", cls:"danger"},{label:"Cancel", value:null, cls:"ghost"}]});
@@ -1288,7 +1482,7 @@ async function fileMenu(f){
 function refresh(){ if (cur === "home") renderHome(); if (cur === "folder") renderFolder(); if (cur === "files") renderFolders(); }
 
 async function renderHome(){
-  const files = (await allFiles()).sort((a, b) => b.created - a.created).slice(0, 5);
+  const files = (await allFiles()).sort((a, b) => b.created - a.created).slice(0, 20);
   const box = $("#recent"); box.innerHTML = "";
   if (!files.length) box.innerHTML = `<div class="empty">${icDoc}<div>No slips yet. Tap <b>Take photo</b> to scan your first one.</div></div>`;
   files.forEach(f => box.appendChild(fileCard(f)));
@@ -1351,7 +1545,7 @@ $("#folderMenu").onclick = async () => {
 
 /* ---------------- settings ---------------- */
 async function renderSettings(){
-  $("#sInit").value = S.initials; $("#sCur").value = S.currency;
+  $("#sInit").value = S.initials; $("#sCur").value = S.currency; $("#sIgnore").value = (S.ignore || []).join(", ");
   $$("#qSeg button").forEach(b => b.classList.toggle("on", b.dataset.q === S.quality));
   $$("#aiSeg button").forEach(b => b.classList.toggle("on", (b.dataset.ai === "1") === S.ai));
   const files = await allFiles(); const tot = files.reduce((s, f) => s + f.size, 0);
@@ -1362,6 +1556,7 @@ async function renderSettings(){
 }
 $("#sInit").addEventListener("change", async e => { const v = cleanInit(e.target.value); if (!v) { e.target.value = S.initials; toast("Initials can't be empty"); return; } S.initials = v; e.target.value = v; await kvSet("initials", v); $("#who").textContent = v; toast("Initials saved"); });
 $("#sCur").addEventListener("change", async e => { const v = cleanCur(e.target.value); if (v.length !== 3) { e.target.value = S.currency; return; } S.currency = v; e.target.value = v; await kvSet("currency", v); toast("Saved"); });
+$("#sIgnore").addEventListener("change", async e => { S.ignore = e.target.value.split(",").map(x => x.trim()).filter(Boolean); await kvSet("ignore", S.ignore); toast("Saved"); });
 $$("#qSeg button").forEach(b => b.onclick = async () => { S.quality = b.dataset.q; await kvSet("quality", S.quality); renderSettings(); });
 $$("#aiSeg button").forEach(b => b.onclick = async () => { S.ai = b.dataset.ai === "1"; await kvSet("ai", S.ai); renderSettings(); });
 
@@ -1387,6 +1582,7 @@ $("#setupGo").onclick = async () => {
   S.quality = await kvGet("quality", "small");
   S.ai = await kvGet("ai", true);
   S.projects = await kvGet("projects", []);
+  S.ignore = await kvGet("ignore", ["ACMS"]);
   go(S.initials ? "home" : "setup");
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
   renderInstall();
@@ -1419,7 +1615,7 @@ async function renderInstall(){
 }
 
 // test hooks (harmless)
-window.__SH = {buildPdf, processPage, detectQuad, cleanAmount, cleanSupplier, S};
+window.__SH = {buildPdf, processPage, detectQuad, cleanAmount, cleanSupplier, extractFields, S};
 })();
 </script>
 </body>
