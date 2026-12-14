@@ -84,6 +84,7 @@
   .btn.danger{background:var(--danger);color:#fff}
   .btn.block{width:100%}
   .btn.sm{padding:8px 12px;font-size:13px;border-radius:9px}
+  .btn.sm.icb{padding:6px 9px}.btn.sm.icb svg{width:18px;height:18px;margin:0}
   .btn[disabled]{opacity:.5;pointer-events:none}
   .grow{flex:1}
 
@@ -202,7 +203,7 @@
   #selBar .selrow{display:flex;gap:8px;align-items:center;max-width:560px;margin:0 auto;width:100%}
   #selBar .selrow b{flex:1;color:var(--navy)}
   body.selecting nav.tabs{display:none}
-  body.selecting main{padding-bottom:190px}
+  body.selecting main{padding-bottom:240px}
   /* preview + viewer */
   .pv{position:relative;border:0;padding:0;background:none;cursor:zoom-in;flex:none}
   .pv img{display:block}
@@ -275,6 +276,8 @@
   .inp::placeholder{color:#4F6280}
   .inp:focus{border-color:var(--sky)}
   .inp.sug{border-color:rgba(220,180,90,.75);background:rgba(220,180,90,.07)}
+  .inp.nodate{border-color:rgba(226,93,72,.7);background:rgba(226,93,72,.08)}
+  .fwarn{display:block;margin-top:6px;font-size:12px;line-height:1.4;color:#F08B78}
   .seg{background:var(--field);border:1px solid var(--line)}
   .seg button{color:var(--muted)}
   .seg button.on{background:var(--raise);color:#fff;box-shadow:0 0 0 1px rgba(41,168,220,.35)}
@@ -330,7 +333,10 @@
       <label class="f"><span>Usual currency</span>
         <input class="inp" id="setupCur" maxlength="3" autocapitalize="characters" list="curList" value="ZAR">
       </label>
-      <p class="muted" style="margin:0 0 14px">Your initials go at the end of every file name. You can change them later in Settings.</p>
+      <label class="f"><span>Your company (optional)</span>
+        <input class="inp" id="setupCo" autocomplete="organization" placeholder="e.g. Acme Trading">
+      </label>
+      <p class="muted" style="margin:0 0 14px">Your initials go at the end of every file name. Your company name helps the reader skip it when it looks for the supplier. You can change both later in Settings.</p>
       <button class="btn block" id="setupGo">Start scanning</button>
     </div>
   </section>
@@ -389,6 +395,7 @@
     <div class="card">
       <label class="f" id="fl-date"><span>Date <i class="ai-dot"></i></span>
         <input class="inp" type="date" id="fDate">
+        <small class="fwarn hidden" id="dateWarn">No date found on the slip, so today's date is filled in. Please check it.</small>
       </label>
       <div class="two">
         <label class="f" id="fl-cur"><span>Currency <i class="ai-dot"></i></span>
@@ -438,6 +445,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M4 20h16"/></svg>
         Download PDF
       </button>
+      <button class="btn block" id="doneCloud">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 15V10M9.5 12.5L12 10l2.5 2.5"/></svg>
+        Save to Google Drive or OneDrive
+      </button>
       <div class="rowb">
         <button class="btn ghost grow" id="doneFolder">Open folder</button>
         <button class="btn sky grow" data-act="camera">Scan another</button>
@@ -472,7 +483,7 @@
     <div class="card">
       <h3>Our company name</h3>
       <p class="muted" style="margin:0 0 12px">Names the reader should never pick as the supplier (your own company appears on invoices addressed to you). Separate with commas.</p>
-      <input class="inp" id="sIgnore" autocomplete="off" placeholder="e.g. ACMS">
+      <input class="inp" id="sIgnore" autocomplete="off" placeholder="e.g. Acme Trading">
     </div>
     <div class="card">
       <h3>PDF size</h3>
@@ -483,17 +494,20 @@
       </div>
     </div>
     <div class="card">
-      <h3>AI reading <span class="tag gold" style="margin-left:6px">Most accurate</span></h3>
-      <p class="muted" style="margin:0 0 12px">Reads logos, handwritten tips and handwritten totals. Paste a Claude API key (from console.anthropic.com). Each slip costs well under R1. The key stays on this phone only. Leave it empty to use the free reader on the phone.</p>
-      <input class="inp" id="sKey" type="password" autocomplete="off" placeholder="sk-ant-…" style="margin-bottom:10px">
-      <div class="rowb"><button class="btn sm" id="sKeySave">Save key</button><button class="btn ghost sm" id="sKeyDel">Remove</button><span class="muted grow" id="sKeyState" style="align-self:center;text-align:right"></span></div>
-    </div>
-    <div class="card">
       <h3>Read slips automatically</h3>
-      <p class="muted" style="margin:0 0 12px">The app reads the date, currency, amount and supplier on the phone itself and fills them in for you to check. Nothing is sent anywhere.</p>
+      <p class="muted" style="margin:0 0 12px" id="aiPrivacy">The app reads the date, currency, amount and supplier on this phone and fills them in for you to check. Your slips stay on this phone and are never sent anywhere, unless you choose to share or back them up.</p>
       <div class="seg" id="aiSeg">
         <button data-ai="1">On</button>
         <button data-ai="0">Off (type it myself)</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Back up to Google Drive or OneDrive</h3>
+      <p class="muted" style="margin:0 0 10px">Slips live only on this phone until you back them up. Your phone's share menu opens; pick <b>Drive</b> or <b>OneDrive</b> and a folder. Nothing to sign in to here.</p>
+      <div id="backupInfo" class="muted" style="margin-bottom:10px"></div>
+      <div class="stack">
+        <button class="btn sky block" id="bkNew">Back up new slips</button>
+        <button class="btn ghost block" id="bkAll">Back up all slips</button>
       </div>
     </div>
     <div class="card">
@@ -974,13 +988,6 @@ function processPage(p){
       od[o+3] = 255;
     }
   }
-  // keep a colour copy for AI reading (handwriting and logos survive better in colour)
-  try {
-    const ws = Math.min(1, 1568 / Math.max(ow, oh));
-    const full = document.createElement("canvas"); full.width = ow; full.height = oh; full.getContext("2d").putImageData(id, 0, 0);
-    const wc = document.createElement("canvas"); wc.width = Math.round(ow*ws); wc.height = Math.round(oh*ws);
-    wc.getContext("2d").drawImage(full, 0, 0, wc.width, wc.height); p.warp = wc;
-  } catch {}
   if (p.mode === "scan") cleanScan(id, ow, oh); else autoLevels(id);
   ox.putImageData(id, 0, 0);
   return out;
@@ -1064,7 +1071,8 @@ $("#pagesNext").onclick = () => { if (!S.pages.length) return; openDetails(); };
 const F = {date: $("#fDate"), cur: $("#fCur"), amt: $("#fAmt"), sup: $("#fSup"), init: $("#fInit")};
 const sugMap = {date:"fl-date", cur:"fl-cur", amt:"fl-amt", sup:"fl-sup"};
 function setSug(k, on){ $("#" + sugMap[k]).classList.toggle("sug-on", on); F[k].classList.toggle("sug", on); }
-Object.entries(F).forEach(([k, el]) => el.addEventListener("input", () => { S.touched[k] = true; if (sugMap[k]) setSug(k, false); updateName(); }));
+function setDateWarn(on){ $("#dateWarn").classList.toggle("hidden", !on); F.date.classList.toggle("nodate", on); }
+Object.entries(F).forEach(([k, el]) => el.addEventListener("input", () => { S.touched[k] = true; if (sugMap[k]) setSug(k, false); if (k === "date") setDateWarn(false); updateName(); }));
 
 function todayISO(){ const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); }
 function cleanAmount(v){
@@ -1091,7 +1099,7 @@ function updateName(){
 }
 function openDetails(){
   S.sug = {}; S.touched = {};
-  F.date.value = ""; F.cur.value = S.currency; F.amt.value = ""; F.sup.value = ""; F.init.value = S.initials;
+  F.date.value = todayISO(); setDateWarn(false); F.cur.value = S.currency; F.amt.value = ""; F.sup.value = ""; F.init.value = S.initials;
   Object.keys(sugMap).forEach(k => setSug(k, false));
   $("#fFolderName").textContent = S.folder;
   $("#sugNote").textContent = "";
@@ -1184,8 +1192,12 @@ function extractFields(raw, defCur, ignoreNames){
   /* amount */
   // remove dates, times and percentages first so "DUE BY 31-10-26" can't become an amount of 26
   const DATE_RE = /\b\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4}\b|\b\d{1,2}(?:st|nd|rd|th)?[\s\-.]*(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?[\s\-.,]*\d{2,4}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b|\b\d{1,3}(?:[.,]\d+)?\s?%/gi;
+  // masked card numbers ("****1234", "XXXX XXXX 4821") are never money
+  const MASK_RE = /(?:[*xX#•·]{2,}[\s-]*)+\d{2,6}\b/g;
+  // lines that only carry payment references; never borrow an amount from them
+  const REF_LINE = /\b(CARD\s*(NO|NUMBER|#)?|VISA|MASTER\s*CARD|MAESTRO|AMEX|DEBIT|CREDIT|PAN|AUTH(ORI[SZ]ATION)?|APPROVAL|APPR|REF(ERENCE)?|RRN|STAN|TERMINAL|TID|MID|INVOICE\s*NO|RECEIPT\s*NO|SEQ)\b/i;
   const money = line => {
-    const L = line.replace(DATE_RE, " ");
+    const L = line.replace(MASK_RE, " ").replace(DATE_RE, " ");
     const re = /(\d{1,3}(?:[ , ']\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d%])/g;
     const r = []; let m;
     while ((m = re.exec(L))) {
@@ -1200,14 +1212,15 @@ function extractFields(raw, defCur, ignoreNames){
   const T3 = /(BALANCE\s*DUE|AMOUNT\s*DUE|TOTAL\s*DUE|AMOUNT\s*PAYABLE|TOTAL\s*PAYABLE|GRAND\s*TOTAL|TOTAL\s*CHARGES|INVOICE\s*TOTAL|TOTAL\s*\(?\s*INC|NET\s*PAYABLE|AMOUNT\s*TO\s*PAY|TO\s*PAY\b|TOTAL\s*AMOUNT\s*DUE|PLEASE\s*PAY)/i;
   const T2 = /(TOTAL\s*AMOUNT|BILL\s*TOTAL|\bTOTAL\b|\bTOTAAL\b|\bJUMLA\b|\bAMOUNT\b|\bPAID\b|CARD\s*(PAYMENT|SALE)|\bSALE\b)/i;
   const BAD = /SUB\s*-?\s*TOTAL|TOTAL\s*(VAT|TAX|DISCOUNT|ITEMS?|QTY|SAVINGS|TIME)|VAT\s*AMOUNT|TAX\s*AMOUNT|CHANGE|TENDER|ROUNDING|DISCOUNT|BALANCE\s*B\/?F|OPENING\s*BALANCE|ITEMS?\s*SOLD|\bQTY\b|POINTS|EXCL\.?\s*VAT|\bEXCL\b/i;
-  const amts = [];
+  const amts = []; let sawTotalWord = false;
   lines.forEach((L, i) => {
     let rank = 0;
     if (T3.test(L)) rank = 3; else if (T2.test(L) && !BAD.test(L)) rank = 2;
     if (!rank) return;
     if (rank === 3 && /SUB\s*-?\s*TOTAL|TENDER|CHANGE/i.test(L)) return;
+    if (/\bTOTAL\b|\bDUE\b|\bPAYABLE\b/i.test(L) && !/SUB\s*-?\s*TOTAL/i.test(L)) sawTotalWord = true;
     let vals = money(L);
-    if (!vals.length && lines[i+1]) vals = money(lines[i+1]);           // amount printed on the next line
+    if (!vals.length && lines[i+1] && !REF_LINE.test(lines[i+1])) vals = money(lines[i+1]); // amount printed on the next line
     if (!vals.length) return;
     const decs = vals.filter(x => x.dec), pool = decs.length ? decs : vals;
     const v = Math.max(...pool.map(x => x.v));                           // e.g. "Total 1131.30 147.87 1279.17" -> incl. VAT
@@ -1226,9 +1239,37 @@ function extractFields(raw, defCur, ignoreNames){
       if (later.length) total = Math.max(...later.map(c => c.v)); else if (tv.length) total += tv[tv.length-1];
     }
     out.amount = Math.round(total*100)/100;
-  } else { // fall back to the largest money-looking number with decimals
-    let mx = 0; lines.forEach(L => { if (BAD.test(L)) return; money(L).filter(x => x.dec).forEach(x => { if (x.v > mx) mx = x.v; }); });
-    if (mx) out.amount = Math.round(mx*100)/100;
+  } else {
+    // The TOTAL line had no readable number (cut off, smudged or folded).
+    // 1) A subtotal is the best stand-in when nothing is added after it (no tip, service charge or delivery fee).
+    let sub = 0;
+    const extra = /\b(TIP|TIPS|GRATUITY|SERVICE\s*(CHARGE|FEE)|DELIVERY|SURCHARGE|LEVY)\b/i.test(text);
+    if (!extra) lines.forEach(L => { if (/SUB\s*-?\s*TOTAL/i.test(L)) money(L).filter(x => x.dec).forEach(x => { if (x.v > sub) sub = x.v; }); });
+    // 2) An "incl. VAT" amount gives the total back: 15% VAT of R22.89 means a total of R175.50.
+    let fromVat = 0;
+    lines.forEach(L => {
+      const m = /\bVAT\b[^\d%]*(\d{1,2}(?:[.,]\d+)?)\s?%[^\n]*?\bINCL?/i.exec(L) || /\bINCL?\w*\b[^\n]*?\bVAT\b[^\d%]*(\d{1,2}(?:[.,]\d+)?)\s?%/i.exec(L);
+      if (!m) return; const rate = parseNum(m[1]); const v = money(L).filter(x => x.dec).map(x => x.v);
+      if (rate > 0 && rate < 40 && v.length) fromVat = Math.round(v[v.length-1] * (100 + rate) / rate * 100) / 100;
+    });
+    // 3) With no total line at all, the largest money-looking number with decimals (card digits and VAT lines are never used).
+    //    When a total line was there but unreadable, never guess an item price.
+    let mx = 0; if (!sawTotalWord) lines.forEach(L => { if (BAD.test(L) || REF_LINE.test(L) || /\b(VAT|TAX)\b/i.test(L)) return; money(L).filter(x => x.dec).forEach(x => { if (x.v > mx) mx = x.v; }); });
+    let pick = sub || mx;
+    // when VAT gives the total back, take the printed amount that agrees with it (VAT is rounded, so allow a few cents),
+    // or else the item prices added up, if they agree with it too
+    if (fromVat) {
+      let near = 0, items = 0;
+      lines.forEach(L => {
+        if (REF_LINE.test(L) || /\b(VAT|TAX)\b/i.test(L)) return;
+        const v = money(L).filter(x => x.dec);
+        v.forEach(x => { if (Math.abs(x.v - fromVat) <= 0.05 && x.v > near) near = x.v; });
+        if (!T3.test(L) && !T2.test(L) && !BAD.test(L) && v.length) items += v[v.length-1].v;
+      });
+      items = Math.round(items*100)/100;
+      if (near) pick = near; else if (items && Math.abs(items - fromVat) <= 0.05) pick = items;
+    }
+    if (pick) out.amount = Math.round(pick*100)/100;
   }
 
   /* supplier */
@@ -1290,40 +1331,6 @@ function extractFields(raw, defCur, ignoreNames){
   return out;
 }
 
-/* ---------------- AI reading (optional, most accurate) ---------------- */
-const AI_MODEL = "claude-sonnet-5-5";
-async function aiRead(pages, signalToken){
-  const imgs = [];
-  for (const p of pages.slice(0, 4)) {
-    const c = p.warp || p.out;
-    const blob = await toJpeg(c, 0.82);
-    const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.readAsDataURL(blob); });
-    imgs.push({type: "image", source: {type: "base64", media_type: "image/jpeg", data: b64}});
-  }
-  const own = (S.ignore || []).join(", ") || "none";
-  const prompt =
-`These ${imgs.length} image(s) are the page(s), in order, of ONE purchase document: a till slip, receipt, restaurant bill or invoice, usually from Africa. Today is ${todayISO()}.
-
-Read it the way a careful accountant would and extract:
-- supplier: the business that issued the document, as its short trading name (e.g. "Hertz", "Woolworths", "Java House"). The name is often ONLY in a logo or picture at the top: read the logo. Drop legal suffixes like (Pty) Ltd, Ltd, CC. Never use the customer's own company (${own}) or the payment processor/bank.
-- amount: the FINAL amount actually paid or due, including VAT/tax and any TIP or gratuity. Restaurant slips often have a handwritten tip and a handwritten new total near the bottom: if a handwritten total exists, use it; if only a handwritten tip exists, add it to the printed total. Ignore subtotals, "cash tendered", change, loyalty points and running totals. Plain number, no thousands separators.
-- currency: ISO 4217 code, judged from symbols (R = ZAR, KSh = KES, USh = UGX, FRw = RWF, TSh = TZS, N$ = NAD, ₦ = NGN, GH₵ = GHS, € = EUR, £ = GBP, $ = USD unless clearly local), the address, phone code (+27, +254, +256, +250, +255) and tax wording.
-- date: transaction or invoice date as YYYY-MM-DD. These documents are usually day-first (03/04/2026 = 3 April 2026).
-
-Reply with only this JSON object and nothing else:
-{"supplier": string or null, "amount": number or null, "currency": "XXX" or null, "date": "YYYY-MM-DD" or null, "tip_included": true or false, "notes": "one short sentence about anything unclear, or empty string"}`;
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {"content-type": "application/json", "x-api-key": S.aiKey, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true"},
-    body: JSON.stringify({model: AI_MODEL, max_tokens: 400, messages: [{role: "user", content: [...imgs, {type: "text", text: prompt}]}]})
-  });
-  if (!res.ok) { let m = ""; try { m = (await res.json()).error.message; } catch {} const e = new Error(m || ("HTTP " + res.status)); e.status = res.status; throw e; }
-  const data = await res.json();
-  const text = (data.content || []).filter(b => b.type === "text").map(b => b.text).join("");
-  const j = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1);
-  return JSON.parse(j);
-}
-
 async function readSlip(){
   const box = $("#aiStatus");
   if (!F.date.value) { F.date.value = todayISO(); }
@@ -1332,24 +1339,6 @@ async function readSlip(){
   const say = html => { if (S.aiCtl === token) box.innerHTML = html; };
   say(`<div class="status"><span class="spin"></span><span class="grow" id="ocrMsg">Reading the slip… you can start typing meanwhile.</span></div>`);
   const fill = (k, v) => { if (v === null || v === undefined || v === "") return; if (S.touched[k]) return; F[k].value = v; setSug(k, true); };
-  if (S.aiKey && navigator.onLine !== false) {
-    try {
-      say(`<div class="status"><span class="spin"></span><span class="grow">Reading the slip with AI… you can start typing meanwhile.</span></div>`);
-      const r = await aiRead(S.pages, token);
-      if (S.aiCtl !== token) return;
-      if (typeof r.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(r.date)) fill("date", r.date);
-      if (typeof r.currency === "string" && /^[A-Za-z]{3}$/.test(r.currency.trim())) fill("cur", r.currency.trim().toUpperCase());
-      if (r.amount !== null && r.amount !== undefined && cleanAmount(r.amount)) fill("amt", cleanAmount(r.amount));
-      if (typeof r.supplier === "string" && r.supplier.trim() && !isOwnName(r.supplier)) fill("sup", r.supplier.trim());
-      $("#sugNote").textContent = (r.tip_included ? "Tip included in the total. " : "") + (r.notes ? "Note: " + r.notes : "");
-      say(`<div class="status warn"><span class="grow"><b>Read by AI.</b> Check the highlighted fields before saving.</span></div>`);
-      if (S.aiCtl === token) S.aiCtl = null; updateName(); return;
-    } catch (e) {
-      if (S.aiCtl !== token) return;
-      if (e && (e.status === 401 || e.status === 403)) toast("AI key not accepted. Check it in Settings. Using the phone reader.", 4000);
-      // fall through to the on-phone reader
-    }
-  }
   try {
     let text = S.pages.map(p => p.text || "").join("\n").trim();
     if (text.replace(/\s/g, "").length < 20) {
@@ -1366,7 +1355,7 @@ async function readSlip(){
     if (S.aiCtl !== token) return;
     window.__lastText = text;
     const r = extractFields(text, S.currency, S.ignore);
-    if (r.date) fill("date", r.date);
+    if (r.date) fill("date", r.date); else if (!S.touched.date) setDateWarn(true);
     if (r.currency) fill("cur", r.currency);
     if (r.amount) fill("amt", cleanAmount(r.amount));
     if (r.supplier) fill("sup", r.supplier);
@@ -1374,6 +1363,7 @@ async function readSlip(){
     say(got ? `<div class="status warn"><span class="grow"><b>Suggested.</b> Check the highlighted fields before saving.</span></div>`
             : `<div class="status warn"><span class="grow">Couldn't make out the details on this slip. Please type them in.</span></div>`);
   } catch (e) {
+    if (!S.touched.date) setDateWarn(true);
     say(isWebLink()
       ? `<div class="status err"><span class="grow">The reader couldn't start. Check you're online for the first scan, or type the details.</span></div>`
       : `<div class="status err"><span class="grow">Reading slips only works when the app is opened from its web link, not as a file. Please type the details for now.</span></div>`);
@@ -1394,7 +1384,7 @@ async function pickFolder(current, title="Save to"){
   });
 }
 async function newProject(){
-  const name = await sheet({title:"New project folder", input:{placeholder:"e.g. Tasty Tilapia"},
+  const name = await sheet({title:"New project folder", input:{placeholder:"e.g. Nairobi site visit"},
     buttons:[{label:"Create", value:"__input"},{label:"Cancel", value:null, cls:"ghost"}]});
   if (!name) return null;
   const clean = name.replace(/\s+/g, " ").trim().slice(0, 40);
@@ -1469,6 +1459,12 @@ $("#saveBtn").onclick = async () => {
     if (!cleanAmount(F.amt.value)) miss.push("amount"); if (!cleanSupplier(F.sup.value)) miss.push("supplier"); if (!cleanInit(F.init.value)) miss.push("initials");
     toast("Please fill in: " + miss.join(", ")); return;
   }
+  if (!$("#dateWarn").classList.contains("hidden")) {
+    const go = await sheet({title: "Use today's date?", text: "No date was found on the slip, so today's date is filled in. Save it with today's date, or go back and change it.",
+      buttons: [{label: "Save with today's date", value: 1}, {label: "Change the date", value: 0, cls: "ghost"}]});
+    if (!go) { F.date.focus(); return; }
+    setDateWarn(false);
+  }
   const btn = $("#saveBtn"); btn.disabled = true;
   try {
     S.aiCtl = null;
@@ -1488,6 +1484,7 @@ $("#saveBtn").onclick = async () => {
 };
 $("#doneWa").onclick = () => S.lastSaved && sendWhatsApp(S.lastSaved);
 $("#doneDl").onclick = () => S.lastSaved && downloadFile(S.lastSaved);
+$("#doneCloud").onclick = () => S.lastSaved && backupFiles([S.lastSaved]);
 $("#doneFolder").onclick = () => { if (S.lastSaved) { S.openFolder = S.lastSaved.folder; go("folder"); } };
 
 /* ---------------- download / share ---------------- */
@@ -1520,8 +1517,111 @@ async function sendWhatsApp(recs){
   if (v) for (const r of recs) { await downloadFile(r); await sleep(400); }
 }
 
+/* ---------------- back up to Google Drive / OneDrive (through the phone's share menu) ---------------- */
+// No sign-in and no keys: the phone's own share menu hands the files to the Drive or OneDrive app.
+async function backedUpIds(){ return new Set(await kvGet("backedUp", [])); }
+async function markBackedUp(recs){
+  const ids = await backedUpIds(); recs.forEach(r => ids.add(r.id));
+  const live = new Set((await allFiles()).map(f => f.id));
+  await kvSet("backedUp", [...ids].filter(id => live.has(id))); await kvSet("lastBackup", Date.now());
+}
+async function renderBackupInfo(files){
+  files = files || await allFiles();
+  const ids = await backedUpIds(), last = await kvGet("lastBackup", 0);
+  const fresh = files.filter(f => !ids.has(f.id)).length;
+  const box = $("#backupInfo"); if (!box) return;
+  box.innerHTML = `<div class="kv"><span>Not backed up yet</span><b>${fresh} of ${files.length}</b></div><div class="kv"><span>Last backup</span><b>${last ? fmtDate(last) : "Never"}</b></div>`;
+  $("#bkNew").disabled = !fresh; $("#bkNew").textContent = fresh ? `Back up ${fresh} new slip${fresh > 1 ? "s" : ""}` : "Everything is backed up";
+  $("#bkAll").disabled = !files.length;
+}
+// CRC-32 and a plain (stored) zip: PDFs are already compressed, so storing them is fast and small enough
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function makeZip(entries){ // entries: [{path, data: Uint8Array}]
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  for (const e of entries) {
+    const nm = enc.encode(e.path), crc = crc32(e.data), sz = e.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dosT, true); h.setUint16(12, dosD, true); h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true);
+    h.setUint16(26, nm.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nm, e.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dosT, true); c.setUint16(14, dosD, true); c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true);
+    c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + sz;
+  }
+  const cdSize = central.reduce((s, x) => s + x.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], {type: "application/zip"});
+}
+const csvCell = v => { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+async function buildBackupZip(recs){
+  const enc = new TextEncoder(), entries = [], rows = [["File","Folder","Date","Currency","Amount","Supplier","Initials","Pages","Saved on"]];
+  for (const r of recs) {
+    entries.push({path: `${(r.folder || GENERAL).replace(/[\\/:*?"<>|]/g, "_")}/${r.name}`, data: new Uint8Array(await r.blob.arrayBuffer())});
+    const m = r.meta || {};
+    rows.push([r.name, r.folder || GENERAL, m.date, m.currency, m.amount, m.supplier, m.initials, r.pages || 1, r.created ? new Date(r.created).toISOString().slice(0, 10) : ""]);
+  }
+  entries.push({path: "slip-list.csv", data: enc.encode("﻿" + rows.map(x => x.map(csvCell).join(",")).join("\r\n"))});
+  const t = new Date(), stamp = `${String(t.getFullYear()).slice(2)}${String(t.getMonth() + 1).padStart(2, "0")}${String(t.getDate()).padStart(2, "0")}`;
+  return new File([await makeZip(entries)], `SlipHappens_backup_${stamp}_${recs.length}slips.zip`, {type: "application/zip"});
+}
+async function shareOrDownload(files){
+  try {
+    if (navigator.canShare && navigator.canShare({files})) { await navigator.share({files}); return "shared"; }
+  } catch (e) { if (e && e.name === "AbortError") return "cancelled"; if (files.length > 1) return "toomany"; }
+  for (const f of files) { await downloadFile({blob: f, name: f.name}); await sleep(400); }
+  return "downloaded";
+}
+// Back up one or many slips. Returns true when they went to the share menu or were downloaded.
+async function backupFiles(recs){
+  recs = (recs || []).filter(Boolean); if (!recs.length) return false;
+  const many = recs.length > 1, size = recs.reduce((s, r) => s + (r.size || 0), 0);
+  if (!(await kvGet("cloudTipSeen", false))) {
+    const ok = await sheet({title: "Save to Google Drive or OneDrive",
+      html: `<p>Your phone's share menu will open. Tap <b>Drive</b> (Google Drive) or <b>OneDrive</b>, choose a folder and tap <b>Save</b> or <b>Upload</b>.</p><p class="muted">If you don't see them, install the Google Drive or OneDrive app and sign in there once.</p>`,
+      buttons: [{label: "Got it", value: 1, cls: "sky"}, {label: "Cancel", value: 0, cls: "ghost"}]});
+    if (!ok) return false; await kvSet("cloudTipSeen", true);
+  }
+  let how = "pdfs";
+  if (many) {
+    how = await sheet({title: `Back up ${recs.length} slips`, html: `<p>${kb(size)} in all.</p><p class="muted"><b>One backup file</b> is a single .zip that keeps your folders and adds a list of every slip (date, amount, supplier) you can open in Excel. <b>Separate PDFs</b> land one by one in the Drive folder you pick.</p>`,
+      buttons: [{label: "One backup file (.zip)", value: "zip", cls: "sky"}, {label: "Separate PDFs", value: "pdfs", cls: "ghost"}, {label: "Cancel", value: null, cls: "ghost"}]});
+    if (!how) return false;
+  }
+  let files;
+  if (how === "zip") {
+    const busy = toastBusy("Making the backup file…");
+    try { files = [await buildBackupZip(recs)]; } catch (e) { busy(); toast("Couldn't make the backup file. Try fewer slips."); return false; }
+    busy();
+    // a fresh tap is needed before the share menu can open
+    const go2 = await sheet({title: "Backup file ready", html: `<p><b>${esc(files[0].name)}</b><br>${kb(files[0].size)} · ${recs.length} slips and a slip list</p>`,
+      buttons: [{label: "Save to Drive or OneDrive", value: 1, cls: "sky"}, {label: "Cancel", value: 0, cls: "ghost"}]});
+    if (!go2) return false;
+  } else files = recs.map(r => new File([r.blob], r.name, {type: "application/pdf"}));
+  const res = await shareOrDownload(files);
+  if (res === "cancelled") return false;
+  if (res === "toomany") {
+    toast("Your phone can't share that many PDFs at once. Use One backup file instead.", 4000); return false;
+  }
+  await markBackedUp(recs);
+  if (res === "downloaded") toast(many ? "Downloaded. Upload the file to Drive or OneDrive from your Downloads." : "Downloaded. Upload it to Drive or OneDrive from your Downloads.", 4200);
+  else toast(many ? `${recs.length} slips sent to the share menu` : "Sent to the share menu");
+  if (cur === "settings") renderBackupInfo();
+  return true;
+}
+$("#bkNew").onclick = async () => { const ids = await backedUpIds(); const r = (await allFiles()).filter(f => !ids.has(f.id)).sort((a, b) => a.created - b.created); if (r.length) backupFiles(r); };
+$("#bkAll").onclick = async () => { const r = (await allFiles()).sort((a, b) => a.created - b.created); if (r.length) backupFiles(r); };
+
 /* ---------------- home / folders ---------------- */
 const WA_IC = `<svg class="wa-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3z"/></svg>`;
+const CLOUD_IC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.6A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 15V10M9.5 12.5L12 10l2.5 2.5"/></svg>`;
 const icFolder = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>`;
 const icChev = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 6l6 6-6 6"/></svg>`;
 const icDoc = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>`;
@@ -1535,12 +1635,13 @@ function fileCard(f){
     <div class="top"><div class="nm">${esc(f.name)}</div>${isProj ? `<span class="tag gold ptag">${esc(f.folder)}</span>` : ""}</div>
     <div class="meta">${kb(f.size)} · ${f.pages || 1} pg · ${fmtDate(f.created)}</div>
     <div class="acts"><button class="btn wa sm" data-a="wa">${WA_IC}WhatsApp</button><button class="btn sm" data-a="dl">Download</button>
-    <button class="btn ghost sm" data-a="more">More</button></div></div>`;
+    <button class="btn sm icb" data-a="cloud" aria-label="Back up to Drive or OneDrive" title="Back up to Drive or OneDrive">${CLOUD_IC}</button><button class="btn ghost sm" data-a="more">More</button></div></div>`;
   el.onclick = async e => {
     if (SEL.on) { toggleSel(f.id); return; }
     const a = e.target.closest("[data-a]");
     if (a && a.dataset.a === "wa") return sendWhatsApp(await getFile(f.id));
     if (a && a.dataset.a === "dl") return downloadFile(await getFile(f.id));
+    if (a && a.dataset.a === "cloud") return backupFiles([await getFile(f.id)]);
     if (a && a.dataset.a === "more") return fileMenu(f);
     if (e.target.closest(".thumbw")) return viewSaved(f.id);
   };
@@ -1568,11 +1669,13 @@ function renderSelBar(){
   const n = SEL.ids.size;
   bar.innerHTML = `<div class="selrow"><b>${n} selected</b><button class="btn ghost sm" id="selAll">Select all</button><button class="btn ghost sm" id="selX">Cancel</button></div>
     <div class="selrow"><button class="btn wa grow" id="selWa" ${n ? "" : "disabled"}>${WA_IC}Send ${n || ""} via WhatsApp</button></div>
+    <div class="selrow"><button class="btn sky grow" id="selCloud" ${n ? "" : "disabled"}>Back up ${n || ""} to Drive or OneDrive</button></div>
     <div class="selrow"><button class="btn sm grow" id="selDl" ${n ? "" : "disabled"}>Download</button><button class="btn ghost sm grow" id="selMv" ${n ? "" : "disabled"}>Move</button><button class="btn danger sm grow" id="selDel" ${n ? "" : "disabled"}>Delete</button></div>`;
   $("#selX").onclick = endSel;
   $("#selAll").onclick = () => { $$(".screen.on .file").forEach(el => SEL.ids.add(Number(el.dataset.id) || el.dataset.id)); refresh(); renderSelBar(); };
   const recs = async () => { const out = []; for (const id of SEL.ids) { const r = await getFile(id); if (r) out.push(r); } return out; };
   $("#selWa").onclick = async () => { const r = await recs(); if (r.length) sendWhatsApp(r); };
+  $("#selCloud").onclick = async () => { const r = await recs(); if (r.length && await backupFiles(r)) endSel(); };
   $("#selDl").onclick = async () => { for (const r of await recs()) { await downloadFile(r); await sleep(500); } };
   $("#selMv").onclick = async () => {
     const to = await pickFolder(null, `Move ${n} file${n > 1 ? "s" : ""} to`); if (!to) return;
@@ -1627,7 +1730,8 @@ async function viewSaved(id){
   finally { busy(); }
 }
 async function fileMenu(f){
-  const v = await sheet({title: f.name, buttons: [{label:"Move to another folder", value:"move", cls:"ghost"},{label:"Delete", value:"del", cls:"danger"},{label:"Cancel", value:null, cls:"ghost"}]});
+  const v = await sheet({title: f.name, buttons: [{label:"Save to Google Drive or OneDrive", value:"cloud", cls:"ghost"},{label:"Move to another folder", value:"move", cls:"ghost"},{label:"Delete", value:"del", cls:"danger"},{label:"Cancel", value:null, cls:"ghost"}]});
+  if (v === "cloud") return backupFiles([await getFile(f.id)]);
   if (v === "move") {
     const to = await pickFolder(f.folder, "Move to");
     if (to && to !== f.folder) {
@@ -1708,30 +1812,18 @@ $("#folderMenu").onclick = async () => {
 
 /* ---------------- settings ---------------- */
 async function renderSettings(){
-  $("#sKey").value = ""; $("#sKeyState").textContent = S.aiKey ? "Key saved ✓" : "No key";
   $("#sInit").value = S.initials; $("#sCur").value = S.currency; $("#sIgnore").value = (S.ignore || []).join(", ");
   $$("#qSeg button").forEach(b => b.classList.toggle("on", b.dataset.q === S.quality));
   $$("#aiSeg button").forEach(b => b.classList.toggle("on", (b.dataset.ai === "1") === S.ai));
   const files = await allFiles(); const tot = files.reduce((s, f) => s + f.size, 0);
   let est = "";
   try { const e = await navigator.storage.estimate(); if (e && e.quota) est = ` Space available to this app: about ${kb(e.quota)}.`; } catch {}
+  await renderBackupInfo(files);
   $("#storeInfo").innerHTML = `<div class="kv"><span>Files</span><b>${files.length}</b></div><div class="kv"><span>Total size</span><b>${kb(tot || 0)}</b></div>
     <p style="margin:10px 0 0">Files are kept only on this phone, inside this app.${esc(est)} Clearing the app's data removes them, so download anything you need to keep.</p>`;
 }
 $("#sInit").addEventListener("change", async e => { const v = cleanInit(e.target.value); if (!v) { e.target.value = S.initials; toast("Initials can't be empty"); return; } S.initials = v; e.target.value = v; await kvSet("initials", v); $("#who").textContent = v; toast("Initials saved"); });
 $("#sCur").addEventListener("change", async e => { const v = cleanCur(e.target.value); if (v.length !== 3) { e.target.value = S.currency; return; } S.currency = v; e.target.value = v; await kvSet("currency", v); toast("Saved"); });
-$("#sKeySave").onclick = async () => {
-  const k = $("#sKey").value.trim(); if (!k) { toast("Paste your key first"); return; }
-  $("#sKeyState").textContent = "Checking…";
-  try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {method: "POST",
-      headers: {"content-type": "application/json", "x-api-key": k, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true"},
-      body: JSON.stringify({model: AI_MODEL, max_tokens: 5, messages: [{role: "user", content: "Reply OK"}]})});
-    if (r.status === 401 || r.status === 403) { $("#sKeyState").textContent = "Key not accepted"; return; }
-    S.aiKey = k; await kvSet("aiKey", k); $("#sKey").value = ""; $("#sKeyState").textContent = r.ok ? "Key saved ✓" : "Saved (couldn't fully check)"; toast("AI reading is on");
-  } catch { S.aiKey = k; await kvSet("aiKey", k); $("#sKey").value = ""; $("#sKeyState").textContent = "Saved (offline, not checked)"; }
-};
-$("#sKeyDel").onclick = async () => { S.aiKey = ""; await kvSet("aiKey", ""); renderSettings(); toast("Key removed"); };
 $("#sIgnore").addEventListener("change", async e => { S.ignore = e.target.value.split(",").map(x => x.trim()).filter(Boolean); await kvSet("ignore", S.ignore); toast("Saved"); });
 $$("#qSeg button").forEach(b => b.onclick = async () => { S.quality = b.dataset.q; await kvSet("quality", S.quality); renderSettings(); });
 $$("#aiSeg button").forEach(b => b.onclick = async () => { S.ai = b.dataset.ai === "1"; await kvSet("ai", S.ai); renderSettings(); });
@@ -1741,7 +1833,8 @@ $("#setupGo").onclick = async () => {
   const i = cleanInit($("#setupInit").value), c = cleanCur($("#setupCur").value) || "ZAR";
   if (!i) { toast("Please enter your initials"); return; }
   S.initials = i; S.currency = c.length === 3 ? c : "ZAR";
-  await kvSet("initials", S.initials); await kvSet("currency", S.currency);
+  S.ignore = $("#setupCo").value.split(",").map(x => x.trim()).filter(Boolean);
+  await kvSet("initials", S.initials); await kvSet("currency", S.currency); await kvSet("ignore", S.ignore);
   go("home");
 };
 
@@ -1758,8 +1851,14 @@ $("#setupGo").onclick = async () => {
   S.quality = await kvGet("quality", "small");
   S.ai = await kvGet("ai", true);
   S.projects = await kvGet("projects", []);
-  S.ignore = await kvGet("ignore", ["ACMS"]);
-  S.aiKey = await kvGet("aiKey", "");
+  S.ignore = await kvGet("ignore", null);
+  if (S.ignore === null) {
+    // phones set up before this setting existed relied on the old built-in "ACMS"; keep that for them, new phones start empty
+    S.ignore = S.initials ? ["ACMS"] : [];
+    if (S.initials) await kvSet("ignore", S.ignore);
+  }
+  // AI reading was removed: forget any key saved by an older version
+  if (await kvGet("aiKey", "")) await kvSet("aiKey", "");
   go(S.initials ? "home" : "setup");
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
   renderInstall();
